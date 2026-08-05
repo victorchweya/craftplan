@@ -23,12 +23,7 @@ if System.get_env("PHX_SERVER") do
 end
 
 if config_env() == :prod do
-  database_url =
-    System.get_env("DATABASE_URL") ||
-      raise """
-      environment variable DATABASE_URL is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
-      """
+  database_url = System.get_env("DATABASE_URL")
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
@@ -47,14 +42,16 @@ if config_env() == :prod do
   host = System.get_env("HOST") || System.get_env("PHX_HOST") || "example.com"
   port = String.to_integer(System.get_env("PORT") || "4000")
 
-  config :craftplan, Craftplan.Repo,
-    # ssl: true,
-    url: database_url,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "50"),
-    socket_options: maybe_ipv6,
-    # Handle traffic bursts - allow queries to queue longer before failing
-    queue_target: 500,
-    queue_interval: 1000
+  if database_url do
+    config :craftplan, Craftplan.Repo,
+      # ssl: true,
+      url: database_url,
+      pool_size: String.to_integer(System.get_env("POOL_SIZE") || "50"),
+      socket_options: maybe_ipv6,
+      # Handle traffic bursts - allow queries to queue longer before failing
+      queue_target: 500,
+      queue_interval: 1000
+  end
 
   config :craftplan, CraftplanWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
